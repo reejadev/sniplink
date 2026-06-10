@@ -64,3 +64,15 @@ test('deleting url cascades to url clicks', function () {
 
     expect(UrlClick::where('url_id', $url->id)->count())->toBe(0);
 });
+
+test('deleting user sets url user_id to null', function () {
+    $user = User::factory()->create();
+    $url = Url::factory()->forUser($user)->create();
+
+    expect($url->user_id)->toBe($user->id);
+
+    $user->delete();
+    $url->refresh();
+
+    expect($url->user_id)->toBeNull();
+});

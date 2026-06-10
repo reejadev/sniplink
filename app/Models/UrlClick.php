@@ -2,11 +2,15 @@
 
 namespace App\Models;
 
+use Database\Factories\UrlClickFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class UrlClick extends Model
 {
+    /** @use HasFactory<UrlClickFactory> */
+    use HasFactory;
     /**
      * The table associated with the model.
      *

@@ -1,0 +1,39 @@
+<?php
+
+namespace Database\Factories;
+
+use App\Models\Url;
+use App\Models\UrlClick;
+use Illuminate\Database\Eloquent\Factories\Factory;
+
+/**
+ * @extends Factory<UrlClick>
+ */
+class UrlClickFactory extends Factory
+{
+    /**
+     * Define the model's default state.
+     *
+     * @return array<string, mixed>
+     */
+    public function definition(): array
+    {
+        return [
+            'url_id' => Url::factory(),
+            'ip_address' => fake()->ipv6(),
+            'user_agent' => fake()->userAgent(),
+            'is_qr_scan' => false,
+            'clicked_at' => now(),
+        ];
+    }
+
+    /**
+     * Mark the click as a QR scan.
+     */
+    public function qrScan(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_qr_scan' => true,
+        ]);
+    }
+}

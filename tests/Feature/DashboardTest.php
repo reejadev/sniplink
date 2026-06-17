@@ -4,7 +4,6 @@ use App\Livewire\Dashboard;
 use App\Models\Url;
 use App\Models\UrlClick;
 use App\Models\User;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Livewire\Livewire;
 
 test('dashboard loads authenticated users urls with click counts newest first', function () {
@@ -47,7 +46,7 @@ test('authenticated user can delete their own url from dashboard', function () {
         ->assertSet('confirmingDeletion', $url->id)
         ->call('deleteUrl')
         ->assertSet('confirmingDeletion', null)
-        ->assertSee('URL deleted successfully.');
+        ->assertSee('URL deleted successfully');
 
     expect(Url::whereKey($url->id)->exists())->toBeFalse()
         ->and(UrlClick::where('url_id', $url->id)->exists())->toBeFalse();
@@ -58,11 +57,12 @@ test('authenticated user cannot delete another users url', function () {
     $otherUser = User::factory()->create();
     $otherUrl = Url::factory()->for($otherUser)->create();
 
-    expect(fn () => Livewire::actingAs($user)
+    Livewire::actingAs($user)
         ->test(Dashboard::class)
         ->call('confirmDelete', $otherUrl->id)
-        ->call('deleteUrl'))
-        ->toThrow(ModelNotFoundException::class);
+        ->call('deleteUrl')
+        ->assertSet('confirmingDeletion', null)
+        ->assertSee('Unable to delete URL');
 
     expect(Url::whereKey($otherUrl->id)->exists())->toBeTrue();
 });

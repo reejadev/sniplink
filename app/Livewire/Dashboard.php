@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use Illuminate\Database\Eloquent\Collection;
+use Throwable;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -41,17 +42,24 @@ class Dashboard extends Component
             return;
         }
 
-        $url = auth()->user()
-            ->urls()
-            ->whereKey($this->confirmingDeletion)
-            ->firstOrFail();
+        try {
+            $url = auth()->user()
+                ->urls()
+                ->whereKey($this->confirmingDeletion)
+                ->firstOrFail();
 
-        $url->delete();
+            $url->delete();
+        } catch (Throwable) {
+            $this->confirmingDeletion = null;
+            session()->flash('error', 'Unable to delete URL');
+
+            return;
+        }
 
         $this->loadUrls();
         $this->confirmingDeletion = null;
 
-        session()->flash('success', 'URL deleted successfully.');
+        session()->flash('success', 'URL deleted successfully');
     }
 
     public function cancelDelete(): void

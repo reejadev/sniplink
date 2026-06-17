@@ -1,0 +1,247 @@
+<div>
+    <x-slot name="header">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <h2 class="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200">
+                    My URLs
+                </h2>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                    You have {{ $urls->count() }} shortened {{ Str::plural('URL', $urls->count()) }}
+                </p>
+            </div>
+
+            <a
+                href="{{ url('/') }}"
+                wire:navigate
+                class="inline-flex items-center justify-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800"
+            >
+                Create New URL
+            </a>
+        </div>
+    </x-slot>
+
+    <div class="py-10">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            @if (session('success'))
+                <div class="mb-6 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-700 dark:border-green-800 dark:bg-green-900/20 dark:text-green-300">
+                    {{ session('success') }}
+                </div>
+            @endif
+
+            @if ($urls->isNotEmpty())
+                <div class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                    <div class="hidden overflow-x-auto md:block">
+                        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                            <thead class="bg-gray-50 dark:bg-gray-900/40">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Original URL</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Short URL</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Copy</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Clicks</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Created</th>
+                                    <th scope="col" class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                                @foreach ($urls as $url)
+                                    @php($fullUrl = $this->getFullUrl($url->short_code))
+
+                                    <tr class="transition hover:bg-gray-50 dark:hover:bg-gray-700/40">
+                                        <td class="max-w-xs px-6 py-4 text-sm text-gray-900 dark:text-gray-100">
+                                            <span title="{{ $url->original_url }}">
+                                                {{ Str::limit($url->original_url, 50) }}
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 text-sm font-medium text-indigo-600 dark:text-indigo-400">
+                                            <a href="{{ $fullUrl }}" target="_blank" rel="noopener noreferrer" class="hover:underline">
+                                                {{ $fullUrl }}
+                                            </a>
+                                        </td>
+                                        <td class="px-6 py-4 text-sm">
+                                            <div
+                                                x-data="{ copied: false, copy(text) { navigator.clipboard.writeText(text).then(() => { this.copied = true; setTimeout(() => this.copied = false, 2000); }); } }"
+                                                class="relative inline-flex"
+                                            >
+                                                <button
+                                                    type="button"
+                                                    x-on:click="copy(@js($fullUrl))"
+                                                    class="inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-700 dark:focus:ring-offset-gray-800"
+                                                >
+                                                    Copy
+                                                </button>
+                                                <span
+                                                    x-cloak
+                                                    x-show="copied"
+                                                    x-transition
+                                                    class="absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-gray-900 px-2 py-1 text-xs font-medium text-white shadow"
+                                                >
+                                                    Copied!
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-4 text-sm text-gray-700 dark:text-gray-300">
+                                            {{ $url->clicks_count }}
+                                        </td>
+                                        <td class="px-6 py-4 text-sm text-gray-700 dark:text-gray-300">
+                                            {{ $url->created_at->diffForHumans() }}
+                                        </td>
+                                        <td class="px-6 py-4 text-right text-sm">
+                                            <button
+                                                type="button"
+                                                wire:click="confirmDelete({{ $url->id }})"
+                                                class="inline-flex items-center rounded-md bg-red-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-red-500 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800"
+                                            >
+                                                Delete
+                                            </button>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="divide-y divide-gray-200 md:hidden dark:divide-gray-700">
+                        @foreach ($urls as $url)
+                            @php($fullUrl = $this->getFullUrl($url->short_code))
+
+                            <div class="space-y-4 p-4 transition hover:bg-gray-50 dark:hover:bg-gray-700/40">
+                                <div>
+                                    <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Original URL</p>
+                                    <p class="mt-1 break-words text-sm text-gray-900 dark:text-gray-100" title="{{ $url->original_url }}">
+                                        {{ Str::limit($url->original_url, 50) }}
+                                    </p>
+                                </div>
+
+                                <div>
+                                    <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Short URL</p>
+                                    <a href="{{ $fullUrl }}" target="_blank" rel="noopener noreferrer" class="mt-1 block break-words text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400">
+                                        {{ $fullUrl }}
+                                    </a>
+                                </div>
+
+                                <div class="flex flex-wrap items-center justify-between gap-3">
+                                    <div class="text-sm text-gray-700 dark:text-gray-300">
+                                        <span class="font-semibold">{{ $url->clicks_count }}</span> clicks
+                                    </div>
+                                    <div class="text-sm text-gray-700 dark:text-gray-300">
+                                        {{ $url->created_at->diffForHumans() }}
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center gap-3">
+                                    <div
+                                        x-data="{ copied: false, copy(text) { navigator.clipboard.writeText(text).then(() => { this.copied = true; setTimeout(() => this.copied = false, 2000); }); } }"
+                                        class="relative"
+                                    >
+                                        <button
+                                            type="button"
+                                            x-on:click="copy(@js($fullUrl))"
+                                            class="inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-700 dark:focus:ring-offset-gray-800"
+                                        >
+                                            Copy
+                                        </button>
+                                        <span
+                                            x-cloak
+                                            x-show="copied"
+                                            x-transition
+                                            class="absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-gray-900 px-2 py-1 text-xs font-medium text-white shadow"
+                                        >
+                                            Copied!
+                                        </span>
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        wire:click="confirmDelete({{ $url->id }})"
+                                        class="inline-flex items-center rounded-md bg-red-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-red-500 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800"
+                                    >
+                                        Delete
+                                    </button>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @else
+                <div class="rounded-lg border border-gray-200 bg-white px-6 py-16 text-center shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                    <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-indigo-50 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-300">
+                        <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 0 1 6.364 6.364l-1.768 1.768a4.5 4.5 0 0 1-6.364 0" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.81 15.312a4.5 4.5 0 0 1-6.364-6.364L6.214 7.18a4.5 4.5 0 0 1 6.364 0" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 12 7.5 0" />
+                        </svg>
+                    </div>
+                    <h3 class="mt-5 text-base font-semibold text-gray-900 dark:text-gray-100">
+                        You haven't created any short URLs yet
+                    </h3>
+                    <div class="mt-6">
+                        <a
+                            href="{{ url('/') }}"
+                            wire:navigate
+                            class="inline-flex items-center justify-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800"
+                        >
+                            Create Your First URL
+                        </a>
+                    </div>
+                </div>
+            @endif
+        </div>
+    </div>
+
+    @if ($confirmingDeletion !== null)
+        @php($urlPendingDeletion = $urls->firstWhere('id', $confirmingDeletion))
+
+        <div
+            x-data
+            x-on:keydown.escape.window="$wire.cancelDelete()"
+            class="fixed inset-0 z-50 flex items-center justify-center px-4 py-6 sm:px-0"
+            role="dialog"
+            aria-modal="true"
+        >
+            <div class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm" wire:click="cancelDelete"></div>
+
+            <div class="relative w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-gray-800">
+                <div class="flex items-start gap-4">
+                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-300">
+                        <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3.75h.008v.008H12V16.5z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-semibold text-gray-900 dark:text-gray-100">
+                            Delete URL
+                        </h3>
+                        <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                            Are you sure you want to delete this URL? This action cannot be undone.
+                        </p>
+                        @if ($urlPendingDeletion)
+                            <p class="mt-3 break-words rounded-md bg-gray-50 px-3 py-2 text-sm font-medium text-gray-800 dark:bg-gray-900 dark:text-gray-200">
+                                {{ $this->getFullUrl($urlPendingDeletion->short_code) }}
+                            </p>
+                        @endif
+                    </div>
+                </div>
+
+                <div class="mt-6 flex justify-end gap-3">
+                    <button
+                        type="button"
+                        wire:click="cancelDelete"
+                        class="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-700 dark:focus:ring-offset-gray-800"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="button"
+                        wire:click="deleteUrl"
+                        wire:loading.attr="disabled"
+                        wire:target="deleteUrl"
+                        class="rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-red-500 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:focus:ring-offset-gray-800"
+                    >
+                        Delete
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
+</div>

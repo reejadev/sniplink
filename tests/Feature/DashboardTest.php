@@ -1,6 +1,5 @@
 <?php
 
-use App\Livewire\Dashboard;
 use App\Models\Url;
 use App\Models\UrlClick;
 use App\Models\User;
@@ -26,7 +25,7 @@ test('dashboard loads authenticated users urls with click counts newest first', 
     UrlClick::factory()->count(3)->for($newerUrl)->create();
 
     Livewire::actingAs($user)
-        ->test(Dashboard::class)
+        ->test('dashboard')
         ->assertSet('urls.0.id', $newerUrl->id)
         ->assertSet('urls.0.clicks_count', 3)
         ->assertSet('urls.1.id', $olderUrl->id)
@@ -41,7 +40,7 @@ test('authenticated user can delete their own url from dashboard', function () {
     UrlClick::factory()->count(2)->for($url)->create();
 
     Livewire::actingAs($user)
-        ->test(Dashboard::class)
+        ->test('dashboard')
         ->call('confirmDelete', $url->id)
         ->assertSet('confirmingDeletion', $url->id)
         ->call('deleteUrl')
@@ -58,7 +57,7 @@ test('authenticated user cannot delete another users url', function () {
     $otherUrl = Url::factory()->for($otherUser)->create();
 
     Livewire::actingAs($user)
-        ->test(Dashboard::class)
+        ->test('dashboard')
         ->call('confirmDelete', $otherUrl->id)
         ->call('deleteUrl')
         ->assertSet('confirmingDeletion', null)

@@ -1,6 +1,5 @@
 <?php
 
-use App\Livewire\CreateShortUrl;
 use App\Models\Url;
 use App\Models\UrlClick;
 use App\Models\User;
@@ -8,7 +7,7 @@ use App\Services\UrlShortenerService;
 use Livewire\Livewire;
 
 test('guest can shorten a url via livewire component', function () {
-    Livewire::test(CreateShortUrl::class)
+    Livewire::test('create-short-url')
         ->set('originalUrl', 'https://example.com/long-path')
         ->call('shorten')
         ->assertSet('showResult', true)
@@ -21,7 +20,7 @@ test('authenticated user url is associated with user id', function () {
     $user = User::factory()->create();
 
     Livewire::actingAs($user)
-        ->test(CreateShortUrl::class)
+        ->test('create-short-url')
         ->set('originalUrl', 'https://example.com/auth-test')
         ->call('shorten')
         ->assertSet('showResult', true);
@@ -32,7 +31,7 @@ test('authenticated user url is associated with user id', function () {
 });
 
 test('invalid url shows error message', function () {
-    Livewire::test(CreateShortUrl::class)
+    Livewire::test('create-short-url')
         ->set('originalUrl', 'not-a-valid-url')
         ->call('shorten')
         ->assertSet('showResult', false)
@@ -77,7 +76,7 @@ test('url shortener service generates unique codes', function () {
 });
 
 test('create another resets component state', function () {
-    Livewire::test(CreateShortUrl::class)
+    Livewire::test('create-short-url')
         ->set('originalUrl', 'https://example.com/reset-test')
         ->call('shorten')
         ->assertSet('showResult', true)

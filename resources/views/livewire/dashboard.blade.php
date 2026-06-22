@@ -1,3 +1,76 @@
+<?php
+
+use Illuminate\Database\Eloquent\Collection;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\On;
+use Livewire\Component;
+
+new #[Layout('layouts.app')] class extends Component
+{
+    /**
+     * @var Collection<int, \App\Models\Url>
+     */
+    public Collection $urls;
+
+    public ?int $confirmingDeletion = null;
+
+    public function mount(): void
+    {
+        $this->loadUrls();
+    }
+
+    #[On('url-created')]
+    public function loadUrls(): void
+    {
+        $this->urls = auth()->user()
+            ->urls()
+            ->withCount('clicks')
+            ->latest()
+            ->get();
+    }
+
+    public function confirmDelete(int $urlId): void
+    {
+        $this->confirmingDeletion = $urlId;
+    }
+
+    public function deleteUrl(): void
+    {
+        if ($this->confirmingDeletion === null) {
+            return;
+        }
+
+        $url = auth()->user()
+            ->urls()
+            ->whereKey($this->confirmingDeletion)
+            ->first();
+
+        if (! $url) {
+            $this->confirmingDeletion = null;
+            session()->flash('error', 'Unable to delete URL');
+
+            return;
+        }
+
+        $url->delete();
+
+        $this->loadUrls();
+        $this->confirmingDeletion = null;
+
+        session()->flash('success', 'URL deleted successfully');
+    }
+
+    public function cancelDelete(): void
+    {
+        $this->confirmingDeletion = null;
+    }
+
+    public function getFullUrl(string $shortCode): string
+    {
+        return url($shortCode);
+    }
+}; ?>
+
 <div>
     <x-slot name="header">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

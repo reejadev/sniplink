@@ -48,12 +48,48 @@ test('get clicks count returns total clicks', function () {
     expect($url->getClicksCount())->toBe(3);
 });
 
+test('get total clicks count returns all clicks', function () {
+    $url = Url::factory()->create();
+    UrlClick::factory()->count(2)->for($url)->create();
+    UrlClick::factory()->qrScan()->for($url)->create();
+
+    expect($url->getTotalClicksCount())->toBe(3);
+});
+
+test('get regular clicks count returns only non qr clicks', function () {
+    $url = Url::factory()->create();
+    UrlClick::factory()->count(2)->for($url)->create();
+    UrlClick::factory()->qrScan()->for($url)->create();
+
+    expect($url->getRegularClicksCount())->toBe(2);
+});
+
 test('get qr scans count returns only qr scan clicks', function () {
     $url = Url::factory()->create();
     UrlClick::factory()->count(2)->for($url)->create();
     UrlClick::factory()->qrScan()->for($url)->create();
 
     expect($url->getQrScansCount())->toBe(1);
+});
+
+test('get clicks percentage returns regular and qr percentages', function () {
+    $url = Url::factory()->create();
+    UrlClick::factory()->count(3)->for($url)->create();
+    UrlClick::factory()->count(2)->qrScan()->for($url)->create();
+
+    expect($url->getClicksPercentage())->toBe([
+        'regular' => 60,
+        'qr' => 40,
+    ]);
+});
+
+test('get clicks percentage returns zeroes when url has no clicks', function () {
+    $url = Url::factory()->create();
+
+    expect($url->getClicksPercentage())->toBe([
+        'regular' => 0,
+        'qr' => 0,
+    ]);
 });
 
 test('deleting url cascades to url clicks', function () {

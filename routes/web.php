@@ -9,6 +9,10 @@ Route::livewire('dashboard', 'dashboard')
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
 
+Route::livewire('urls/{urlId}/analytics', 'url-analytics')
+    ->middleware(['auth', 'verified'])
+    ->name('url.analytics');
+
 Route::view('profile', 'profile')
     ->middleware(['auth'])
     ->name('profile');

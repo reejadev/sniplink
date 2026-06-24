@@ -177,6 +177,13 @@ new #[Layout('layouts.app')] class extends Component
                                             {{ $url->created_at->diffForHumans() }}
                                         </td>
                                         <td class="px-6 py-4 text-right text-sm">
+                                            <a
+                                                href="{{ route('url.analytics', $url) }}"
+                                                wire:navigate
+                                                class="me-2 inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-700 dark:focus:ring-offset-gray-800"
+                                            >
+                                                Analytics
+                                            </a>
                                             <button
                                                 type="button"
                                                 wire:click="confirmDelete({{ $url->id }})"
@@ -220,6 +227,14 @@ new #[Layout('layouts.app')] class extends Component
                                 </div>
 
                                 <div class="flex items-center gap-3">
+                                    <a
+                                        href="{{ route('url.analytics', $url) }}"
+                                        wire:navigate
+                                        class="inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-700 dark:focus:ring-offset-gray-800"
+                                    >
+                                        Analytics
+                                    </a>
+
                                     <div
                                         x-data="{ copied: false, copy(text) { navigator.clipboard.writeText(text).then(() => { this.copied = true; setTimeout(() => this.copied = false, 2000); }); } }"
                                         class="relative"

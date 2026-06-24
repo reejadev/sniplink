@@ -57,7 +57,23 @@ class Url extends Model
      */
     public function getClicksCount(): int
     {
+        return $this->getTotalClicksCount();
+    }
+
+    /**
+     * Get the total number of clicks for the URL.
+     */
+    public function getTotalClicksCount(): int
+    {
         return $this->clicks()->count();
+    }
+
+    /**
+     * Get the number of regular clicks for the URL.
+     */
+    public function getRegularClicksCount(): int
+    {
+        return $this->clicks()->where('is_qr_scan', false)->count();
     }
 
     /**
@@ -66,5 +82,29 @@ class Url extends Model
     public function getQrScansCount(): int
     {
         return $this->clicks()->where('is_qr_scan', true)->count();
+    }
+
+    /**
+     * Get regular click and QR scan percentages.
+     *
+     * @return array{regular: int, qr: int}
+     */
+    public function getClicksPercentage(): array
+    {
+        $totalClicks = $this->getTotalClicksCount();
+
+        if ($totalClicks === 0) {
+            return [
+                'regular' => 0,
+                'qr' => 0,
+            ];
+        }
+
+        $regularPercentage = (int) round(($this->getRegularClicksCount() / $totalClicks) * 100);
+
+        return [
+            'regular' => $regularPercentage,
+            'qr' => 100 - $regularPercentage,
+        ];
     }
 }

@@ -1,59 +1,157 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# URL Shortener
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A modern URL shortening service built with Laravel 12 and Livewire 4. Create short, memorable links and track their performance with built-in analytics and QR code generation.
 
-## About Laravel
+## Features
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **URL Shortening** - Generate 6-character alphanumeric short codes for any URL
+- **QR Code Generation** - Create downloadable QR codes (SVG/PNG) with scan tracking
+- **Click Analytics** - Track total clicks, QR scans vs regular clicks, and view detailed statistics
+- **User Dashboard** - Manage all your shortened URLs in one place
+- **Authentication** - Full user registration, login, and password reset functionality
+- **Two-Factor Authentication** - Optional 2FA for enhanced account security
+- **Email Verification** - Verify user email addresses
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Tech Stack
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **Backend**: PHP 8.2+, Laravel 12
+- **Frontend**: Livewire 4, Flux UI, Tailwind CSS 4
+- **Authentication**: Laravel Fortify
+- **Testing**: Pest 4
+- **Build Tools**: Vite 7
+- **Database**: SQLite (default), MySQL/PostgreSQL supported
 
-## Learning Laravel
+## Requirements
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+- PHP 8.2 or higher
+- Composer
+- Node.js and npm
+- SQLite (default) or MySQL/PostgreSQL
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Installation
 
-## Laravel Sponsors
+1. **Clone the repository**
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+   ```bash
+   git clone git@github.com:thecodeholic/livewire-url-shortener.git
+   cd url-shortener
+   ```
 
-### Premium Partners
+2. **Install dependencies**
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+   ```bash
+   composer install
+   npm install
+   ```
 
-## Contributing
+3. **Environment setup**
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
 
-## Code of Conduct
+4. **Database setup**
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+   ```bash
+   touch database/database.sqlite
+   php artisan migrate
+   ```
 
-## Security Vulnerabilities
+5. **Build assets**
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+   ```bash
+   npm run build
+   ```
+
+Alternatively, run the setup script:
+
+```bash
+composer setup
+```
+
+## Running the Application
+
+### Development
+
+Start all development services (server, queue, logs, and Vite) with a single command:
+
+```bash
+composer dev
+```
+
+This runs:
+- Laravel development server at `http://localhost:8000`
+- Queue worker for background jobs
+- Log viewer with Laravel Pail
+- Vite for hot module replacement
+
+### Production
+
+Build assets for production:
+
+```bash
+npm run build
+```
+
+## Running Tests
+
+Run the full test suite:
+
+```bash
+php artisan test
+```
+
+Run tests with code style checking:
+
+```bash
+composer test
+```
+
+Run a specific test file:
+
+```bash
+php artisan test tests/Feature/UrlShortenerTest.php
+```
+
+Filter by test name:
+
+```bash
+php artisan test --filter=testName
+```
+
+## Code Style
+
+This project uses Laravel Pint for code formatting:
+
+```bash
+# Fix code style issues
+composer lint
+
+# Check for code style issues without fixing
+composer test:lint
+```
+
+## Project Structure
+
+```
+app/
+├── Http/Controllers/     # HTTP controllers
+├── Livewire/             # Livewire components
+├── Models/               # Eloquent models (Url, UrlClick, User)
+├── Policies/             # Authorization policies
+└── Services/             # Business logic (UrlShortenerService, QrCodeService)
+
+resources/views/
+├── components/           # Livewire component views
+├── layouts/              # Application layouts
+└── pages/                # Page views (auth, settings)
+
+tests/
+├── Feature/              # Feature tests
+└── Unit/                 # Unit tests
+```
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+This project is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).

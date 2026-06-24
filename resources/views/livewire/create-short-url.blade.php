@@ -16,15 +16,54 @@ new class extends Component
 
     public bool $showResult = false;
 
+    public bool $canSubmit = false;
+
+    /**
+     * @return array<string, list<string>>
+     */
+    protected function rules(): array
+    {
+        return [
+            'originalUrl' => ['required', 'url', 'max:2000'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function messages(): array
+    {
+        return [
+            'originalUrl.required' => 'URL is required',
+            'originalUrl.url' => 'Please enter a valid URL',
+            'originalUrl.max' => 'URL is too long (max 2000 characters)',
+        ];
+    }
+
+    public function updatedOriginalUrl(): void
+    {
+        $this->showResult = false;
+        $this->generatedShortUrl = '';
+        $this->shortCode = '';
+        $this->errorMessage = '';
+
+        try {
+            $this->validateOnly('originalUrl');
+            $this->canSubmit = true;
+        } catch (ValidationException $e) {
+            $this->canSubmit = false;
+            $this->errorMessage = $e->validator->errors()->first('originalUrl');
+        }
+    }
+
     public function shorten(UrlShortenerService $urlShortener): void
     {
         $this->errorMessage = '';
 
         try {
-            $this->validate([
-                'originalUrl' => ['required', 'url', 'max:2000'],
-            ]);
+            $this->validate();
         } catch (ValidationException $e) {
+            $this->canSubmit = false;
             $this->errorMessage = $e->validator->errors()->first('originalUrl');
 
             return;
@@ -36,6 +75,7 @@ new class extends Component
             $this->shortCode = $url->short_code;
             $this->generatedShortUrl = url($this->shortCode);
             $this->showResult = true;
+            $this->canSubmit = false;
 
             if (auth()->check()) {
                 $this->dispatch('url-created');
@@ -56,6 +96,7 @@ new class extends Component
             $this->shortCode = '';
             $this->errorMessage = '';
             $this->showResult = false;
+            $this->canSubmit = false;
 
             return;
         }
@@ -64,24 +105,28 @@ new class extends Component
     }
 }; ?>
 
-<div class="w-full max-w-xl mx-auto">
+<div class="mx-auto w-full max-w-xl">
     @if (! $showResult)
-        <div class="space-y-4">
+        <div class="space-y-5">
             <div>
-                <label for="originalUrl" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                <label for="originalUrl" class="mb-2 block text-sm font-semibold text-gray-800 dark:text-gray-200">
                     Enter your long URL
                 </label>
                 <input
                     id="originalUrl"
                     type="url"
-                    wire:model="originalUrl"
+                    wire:model.live.debounce.500ms="originalUrl"
                     placeholder="https://example.com/your-long-url"
-                    class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-4 py-3 text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none transition"
+                    aria-describedby="originalUrl-error"
+                    class="min-h-12 w-full rounded-md border border-gray-300 bg-white px-4 py-3 text-base text-gray-900 shadow-sm transition placeholder:text-gray-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
                 />
+                <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+                    Paste a full URL including https:// or http://.
+                </p>
             </div>
 
             @if ($errorMessage)
-                <div class="rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 px-4 py-3 text-sm text-red-700 dark:text-red-400">
+                <div id="originalUrl-error" class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300">
                     {{ $errorMessage }}
                 </div>
             @endif
@@ -91,9 +136,10 @@ new class extends Component
                 wire:click="shorten"
                 wire:loading.attr="disabled"
                 wire:target="shorten"
-                class="w-full flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed transition"
+                @disabled(! $canSubmit)
+                class="flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:focus:ring-offset-gray-800"
             >
-                <svg wire:loading wire:target="shorten" class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <svg wire:loading wire:target="shorten" class="h-5 w-5 animate-spin text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                 </svg>
@@ -112,14 +158,14 @@ new class extends Component
                     });
                 }
             }"
-            class="space-y-4"
+            class="space-y-5"
         >
-            <div class="rounded-lg bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 px-4 py-3 text-sm text-green-700 dark:text-green-400">
+            <div class="rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-700 dark:border-green-800 dark:bg-green-900/20 dark:text-green-300">
                 Your short URL is ready!
             </div>
 
             <div>
-                <label for="generatedShortUrl" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                <label for="generatedShortUrl" class="mb-2 block text-sm font-semibold text-gray-800 dark:text-gray-200">
                     Short URL
                 </label>
                 <input
@@ -127,15 +173,21 @@ new class extends Component
                     type="text"
                     readonly
                     value="{{ $generatedShortUrl }}"
-                    class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800 px-4 py-3 text-gray-900 dark:text-gray-100 focus:outline-none"
+                    class="min-h-12 w-full rounded-md border border-gray-300 bg-gray-50 px-4 py-3 text-base text-gray-900 focus:outline-none dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
                 />
             </div>
 
-            <div class="flex flex-col sm:flex-row gap-3">
+            @guest
+                <div class="rounded-md border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-800 dark:border-indigo-900/60 dark:bg-indigo-900/20 dark:text-indigo-200">
+                    Want analytics? <a href="{{ route('register') }}" class="font-semibold underline underline-offset-2">Sign up free</a> to track clicks and generate QR codes.
+                </div>
+            @endguest
+
+            <div class="flex flex-col gap-3 sm:flex-row">
                 <button
                     type="button"
                     x-on:click="copyUrl()"
-                    class="flex-1 flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition"
+                    class="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-md bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800"
                 >
                     <span x-show="!copied">Copy to Clipboard</span>
                     <span x-show="copied" x-cloak>Copied!</span>
@@ -144,7 +196,7 @@ new class extends Component
                 <button
                     type="button"
                     wire:click="reset"
-                    class="flex-1 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition"
+                    class="min-h-12 flex-1 rounded-md border border-gray-300 bg-white px-4 py-3 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-700 dark:focus:ring-offset-gray-800"
                 >
                     Create Another
                 </button>

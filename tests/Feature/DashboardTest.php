@@ -65,3 +65,48 @@ test('authenticated user cannot delete another users url', function () {
 
     expect(Url::whereKey($otherUrl->id)->exists())->toBeTrue();
 });
+
+test('authenticated user can show and close qr code for their url', function () {
+    $user = User::factory()->create();
+    $url = Url::factory()->for($user)->create([
+        'short_code' => 'abc123',
+    ]);
+
+    UrlClick::factory()->count(2)->qrScan()->for($url)->create();
+
+    Livewire::actingAs($user)
+        ->test('dashboard')
+        ->call('showQrCode', $url->id)
+        ->assertSet('showingQrCode', $url->id)
+        ->assertSee('QR Code')
+        ->assertSee('2 QR scans tracked')
+        ->assertSeeHtml('<svg')
+        ->call('closeQrCode')
+        ->assertSet('showingQrCode', null)
+        ->assertSet('qrCodeSvg', '');
+});
+
+test('authenticated user cannot show qr code for another users url', function () {
+    $user = User::factory()->create();
+    $otherUser = User::factory()->create();
+    $otherUrl = Url::factory()->for($otherUser)->create();
+
+    Livewire::actingAs($user)
+        ->test('dashboard')
+        ->call('showQrCode', $otherUrl->id)
+        ->assertSet('showingQrCode', null)
+        ->assertSet('qrCodeSvg', '')
+        ->assertSee('Unable to generate QR code');
+});
+
+test('authenticated user can download qr code png for their url', function () {
+    $user = User::factory()->create();
+    $url = Url::factory()->for($user)->create([
+        'short_code' => 'abc123',
+    ]);
+
+    Livewire::actingAs($user)
+        ->test('dashboard')
+        ->call('downloadQrCode', $url->id)
+        ->assertFileDownloaded('qr-abc123.png');
+});

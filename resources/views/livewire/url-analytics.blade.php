@@ -1,10 +1,12 @@
 <?php
 
 use App\Models\Url;
+use App\Services\QrCodeService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 new #[Layout('layouts.app')] class extends Component
 {
@@ -37,6 +39,10 @@ new #[Layout('layouts.app')] class extends Component
     public array $clicksPerDay = [];
 
     public bool $confirmingDeletion = false;
+
+    public string $qrCodeSvg = '';
+
+    public bool $showQrCodeModal = false;
 
     public function mount(int $urlId): void
     {
@@ -114,6 +120,27 @@ new #[Layout('layouts.app')] class extends Component
         $this->redirectRoute('dashboard', navigate: true);
     }
 
+    public function generateQrCode(QrCodeService $qrCodeService): void
+    {
+        $this->qrCodeSvg = $qrCodeService->generateQrCodeForUrl($this->url);
+        $this->showQrCodeModal = true;
+    }
+
+    public function downloadQrCode(QrCodeService $qrCodeService): StreamedResponse
+    {
+        return response()->streamDownload(
+            fn () => print($qrCodeService->generatePngQrCodeForUrl($this->url)),
+            "qr-{$this->url->short_code}.png",
+            ['Content-Type' => 'image/png']
+        );
+    }
+
+    public function closeQrModal(): void
+    {
+        $this->showQrCodeModal = false;
+        $this->qrCodeSvg = '';
+    }
+
     public function getFullUrl(): string
     {
         return url($this->url->short_code);
@@ -171,6 +198,13 @@ new #[Layout('layouts.app')] class extends Component
                         Copied!
                     </span>
                 </button>
+                <button
+                    type="button"
+                    wire:click="generateQrCode"
+                    class="inline-flex items-center justify-center rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800"
+                >
+                    Generate QR Code
+                </button>
             </div>
         </div>
     </x-slot>
@@ -200,6 +234,7 @@ new #[Layout('layouts.app')] class extends Component
                         <span class="rounded-md bg-green-50 px-2 py-1 text-xs font-semibold text-green-700 dark:bg-green-900/30 dark:text-green-300">{{ $this->percentage($qrScans) }}%</span>
                     </div>
                     <p class="mt-4 text-3xl font-semibold text-gray-900 dark:text-gray-100">{{ $qrScans }}</p>
+                    <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">Tracked from short URLs opened with <span class="font-mono">?qr=1</span></p>
                 </div>
             </div>
 
@@ -332,6 +367,58 @@ new #[Layout('layouts.app')] class extends Component
                     </button>
                     <button type="button" wire:click="deleteUrl" wire:loading.attr="disabled" wire:target="deleteUrl" class="rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-60">
                         Delete
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    @if ($showQrCodeModal)
+        <div
+            x-data
+            x-on:keydown.escape.window="$wire.closeQrModal()"
+            class="fixed inset-0 z-50 flex items-center justify-center px-4 py-6 sm:px-0"
+            role="dialog"
+            aria-modal="true"
+        >
+            <div class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm" wire:click="closeQrModal"></div>
+
+            <div class="relative w-full max-w-lg rounded-lg bg-white p-6 shadow-xl dark:bg-gray-800">
+                <div class="text-center">
+                    <h3 class="text-base font-semibold text-gray-900 dark:text-gray-100">QR Code</h3>
+                    <p class="mt-2 break-words text-sm font-medium text-indigo-600 dark:text-indigo-400">
+                        {{ $this->getFullUrl() }}
+                    </p>
+
+                    <div class="mx-auto mt-5 flex w-full max-w-xs items-center justify-center rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700">
+                        <div class="h-[300px] w-[300px] max-w-full [&>svg]:h-full [&>svg]:w-full">
+                            {!! $qrCodeSvg !!}
+                        </div>
+                    </div>
+
+                    <p class="mt-4 text-sm text-gray-600 dark:text-gray-300">
+                        Scan this QR code to open the shortened URL. QR scans are tracked separately from regular clicks.
+                    </p>
+
+                    <p class="mt-2 text-sm font-medium text-gray-700 dark:text-gray-200">
+                        {{ $qrScans }} {{ Str::plural('QR scan', $qrScans) }} tracked
+                    </p>
+                </div>
+
+                <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                    <button
+                        type="button"
+                        wire:click="closeQrModal"
+                        class="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-700 dark:focus:ring-offset-gray-800"
+                    >
+                        Close
+                    </button>
+                    <button
+                        type="button"
+                        wire:click="downloadQrCode"
+                        class="inline-flex items-center justify-center rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800"
+                    >
+                        Download QR Code
                     </button>
                 </div>
             </div>
